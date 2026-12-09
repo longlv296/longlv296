@@ -108,8 +108,6 @@ object AboutMe {
 
 ## 🎮 Chơi Connect Four cùng mình
 
-Mọi người cùng chơi trên một bàn cờ, lần lượt cầm quân 🔴 Đỏ và 🟡 Vàng. **Bấm vào số cột**, nhấn **Submit new issue** ở trang vừa mở, GitHub Action sẽ thả quân của bạn và cập nhật bàn cờ sau khoảng một phút. Xếp được bốn quân liền nhau (ngang, dọc hoặc chéo) là thắng và được ghi tên vào bảng vàng.
-
 <!-- CONNECT4:START -->
 
 <div align="center">

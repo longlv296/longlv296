@@ -104,8 +104,6 @@ object AboutMe {
 
 ## 🎮 Play Connect Four with me
 
-Everyone plays on the same board, taking turns as 🔴 Red and 🟡 Yellow. **Click a column number**, press **Submit new issue** on the page that opens, and a GitHub Action drops your disc and refreshes this board in about a minute. Line up four in a row (across, down or diagonally) to win and earn a spot in the hall of fame.
-
 <!-- CONNECT4:START -->
 
 <div align="center">
