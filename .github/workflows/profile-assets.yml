@@ -1,0 +1,118 @@
+name: Update profile assets
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # every day at 00:00 UTC (07:00 Vietnam time)
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/profile-assets.yml"
+
+permissions:
+  contents: write
+
+# Images are published to the `output` branch so daily refreshes never add
+# commits to master. README.md (English) and README.vi.md (Vietnamese) load
+# them from raw.githubusercontent.com.
+env:
+  # A PAT with `repo` and `read:user` scopes saved as GH_STATS_TOKEN adds private
+  # contributions and languages; without it only public data is counted.
+  STATS_TOKEN: ${{ secrets.GH_STATS_TOKEN || secrets.GITHUB_TOKEN }}
+  STATS: show_icons=true&include_all_commits=true&count_private=true
+  # map_3d_night holds a copy of the CesiumJS sources, which would swamp the language chart.
+  LANGS: layout=compact&langs_count=8&exclude_repo=map_3d_night
+  EN_STATS: custom_title=Long%27s%20GitHub%20Stats
+  VI_STATS: locale=vi&custom_title=Th%E1%BB%91ng%20k%C3%AA%20GitHub%20c%E1%BB%A7a%20Long
+  EN_LANGS: custom_title=Most%20Used%20Languages
+  VI_LANGS: locale=vi&custom_title=Ng%C3%B4n%20ng%E1%BB%AF%20d%C3%B9ng%20nhi%E1%BB%81u%20nh%E1%BA%A5t
+  DARK: theme=tokyonight&hide_border=true
+  LIGHT: theme=default
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # ── English cards ──
+      - name: Stats (en, dark)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&${{ env.STATS }}&${{ env.EN_STATS }}&${{ env.DARK }}
+          path: dist/stats-dark.svg
+          token: ${{ env.STATS_TOKEN }}
+
+      - name: Stats (en, light)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&${{ env.STATS }}&${{ env.EN_STATS }}&${{ env.LIGHT }}
+          path: dist/stats-light.svg
+          token: ${{ env.STATS_TOKEN }}
+
+      - name: Top languages (en, dark)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&${{ env.LANGS }}&${{ env.EN_LANGS }}&${{ env.DARK }}
+          path: dist/top-langs-dark.svg
+          token: ${{ env.STATS_TOKEN }}
+
+      - name: Top languages (en, light)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&${{ env.LANGS }}&${{ env.EN_LANGS }}&${{ env.LIGHT }}
+          path: dist/top-langs-light.svg
+          token: ${{ env.STATS_TOKEN }}
+
+      # ── Vietnamese cards ──
+      - name: Stats (vi, dark)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&${{ env.STATS }}&${{ env.VI_STATS }}&${{ env.DARK }}
+          path: dist/stats-dark-vi.svg
+          token: ${{ env.STATS_TOKEN }}
+
+      - name: Stats (vi, light)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&${{ env.STATS }}&${{ env.VI_STATS }}&${{ env.LIGHT }}
+          path: dist/stats-light-vi.svg
+          token: ${{ env.STATS_TOKEN }}
+
+      - name: Top languages (vi, dark)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&${{ env.LANGS }}&${{ env.VI_LANGS }}&${{ env.DARK }}
+          path: dist/top-langs-dark-vi.svg
+          token: ${{ env.STATS_TOKEN }}
+
+      - name: Top languages (vi, light)
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&${{ env.LANGS }}&${{ env.VI_LANGS }}&${{ env.LIGHT }}
+          path: dist/top-langs-light-vi.svg
+          token: ${{ env.STATS_TOKEN }}
+
+      # ── Shared ──
+      - name: Contribution snake
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-light.svg?palette=github-light
+            dist/snake-dark.svg?palette=github-dark
+
+      - name: Publish to the output branch
+        uses: crazy-max/ghaction-github-pages@v5
+        with:
+          target_branch: output
+          build_dir: dist
+          jekyll: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

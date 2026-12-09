@@ -1,0 +1,61 @@
+name: Connect Four
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  move:
+    if: startsWith(github.event.issue.title, 'connect4|')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # Issue titles come from any GitHub user: they reach the script only
+      # through env vars and are parsed with a strict regex there.
+      - name: Play the move
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Two moves can arrive at once: replay the move on top of the latest
+          # board whenever the push loses the race.
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin "$BRANCH"
+            git reset --quiet --hard "origin/$BRANCH"
+            python3 game/connect4.py play \
+              --reply-file "$RUNNER_TEMP/reply.md" \
+              --commit-file "$RUNNER_TEMP/commit.txt"
+            if [ ! -s "$RUNNER_TEMP/commit.txt" ]; then
+              echo "Nothing to commit (invalid move)."
+              exit 0
+            fi
+            git commit --quiet -a -F "$RUNNER_TEMP/commit.txt"
+            if git push --quiet origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            echo "Push rejected, retrying ($attempt/5)..."
+            sleep $((attempt * 3))
+          done
+          echo "Could not push the move after 5 attempts." >&2
+          exit 1
+
+      - name: Reply and close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" --repo "$REPO" --body-file "$RUNNER_TEMP/reply.md"
+          gh issue close "$ISSUE_NUMBER" --repo "$REPO" --reason completed
